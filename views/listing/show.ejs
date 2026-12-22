@@ -1,10 +1,5 @@
 <% layout("layouts/boilerplate") %>
-
-<!-- saving map token value in var , so it can be access in map.js  -->
-<script>
-  const mapToken = "<%= process.env.MAP_TOKEN %>";
-  const listing = JSON.parse('<%- JSON.stringify(listing) %>');
-</script>
+<% block("head").append('<link rel="stylesheet" href="/css/ratingstar.css">') %>
 
 <body>
   <div class="row offset-lg-3 mb-4">
@@ -12,7 +7,7 @@
       <h3>
         <%= listing.title %>
       </h3>
-      <img src="<%= listing.image.url %>" alt="<%= listing.image.alt %>" class="card-img-top show-img" loading="lazy">
+      <img src="<%= imageDelivery(listing.image?.url ?? '', 1280) %>" alt="<%= listing.title %>" class="card-img-top show-img" fetchpriority="high" decoding="async">
       <p class="mt-2">
         Owned By : <i>
           <%= listing.owner.username %>
@@ -98,7 +93,7 @@
       <% if(currUser){ %>
       <div class="review-form mt-3">
         <h4>Share Your Experience</h4>
-        <form action="/listings/<%= listing.id %>/review" method="post" novalidate class="needs-validation">
+        <form action="/listings/<%= listing._id %>/review" method="post" novalidate class="needs-validation">
           <label class=" form-label" for="rating">Rating</label>
           <!-- <input class="form-range" type="range" name="review[rating]" id="rating" min="1" max="5"> -->
           <fieldset class="starability-slot">
@@ -136,10 +131,10 @@
 
     <div class="col-xsm-11 col-sm-11 col-lg-8 row ms-1 ms-md-4 ms-lg-2 mt-3">
       <h4>Where you'll be </h4>
-      <div id="map" class="col-12"></div>
+      <div id="map" class="col-12" data-map-token="<%= mapToken %>" data-lng="<%= listing.geometry?.coordinates?.[0] ?? '' %>" data-lat="<%= listing.geometry?.coordinates?.[1] ?? '' %>" data-location="<%= listing.location %>" aria-label="Location map"></div>
     </div>
   </div>
 </body>
 
 <!-- ading map functionality using map.js file. which sets the co-ordinates -->
-<script src="/js/map.js"></script>
+<script src="/js/map.js" defer></script>

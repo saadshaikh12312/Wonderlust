@@ -44,7 +44,7 @@ if (document.querySelector(".fa-eye")) {
 }
 
 //  -------------------- gst switch button : show toatal price including gst -------------------- 
-document.querySelector(".form-check-input").addEventListener("click", () => {
+document.querySelector("#switchCheckChecked")?.addEventListener("click", () => {
     let gstText = document.querySelectorAll(".card-text");
     gstText.forEach((ele) => {
         ele.children[2].classList.toggle("hide-item")
@@ -60,25 +60,26 @@ const rightBtn = document.querySelector(".scroll-btn.right");
 const SCROLL_AMOUNT = 200;
 
 /* scroll actions */
-leftBtn.addEventListener("click", () => {
+leftBtn?.addEventListener("click", () => {
     slider.scrollLeft -= SCROLL_AMOUNT;
 });
 
-rightBtn.addEventListener("click", () => {
+rightBtn?.addEventListener("click", () => {
     slider.scrollLeft += SCROLL_AMOUNT;
 });
 
 /* show / hide arrows */
 function updateScrollButtons() {
+    if (!slider || !leftBtn || !rightBtn) return;
     const maxScroll = slider.scrollWidth - slider.clientWidth;
 
     leftBtn.style.display = slider.scrollLeft > 0 ? "block" : "none";
     rightBtn.style.display = slider.scrollLeft < maxScroll ? "block" : "none";
 }
 
-slider.addEventListener("scroll", updateScrollButtons);
+slider?.addEventListener("scroll", updateScrollButtons);
 window.addEventListener("resize", updateScrollButtons);
-window.addEventListener("load", updateScrollButtons);
+updateScrollButtons();
 
 /* active filter state */
 document.querySelectorAll(".filter-item").forEach(item => {
@@ -90,7 +91,7 @@ document.querySelectorAll(".filter-item").forEach(item => {
 
 
 //----------------------------- auto typing effect in search bar -----------------------------
-const searchInput = document.querySelector(".search-input");
+const searchInputs = document.querySelectorAll(".search-input");
 
 const words = [
     "Beach house",
@@ -103,30 +104,34 @@ const words = [
 let wordIndex = 0;
 let charIndex = 0;
 let isDeleting = false;
+let typingTimer;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 function typeEffect() {
-    const currentWord = words[wordIndex];
-
-    if (!isDeleting) {
-        // typing
-        searchInput.placeholder = currentWord.slice(0, charIndex + 1);
-        charIndex++;
-
-        if (charIndex === currentWord.length) {
-            setTimeout(() => (isDeleting = true), 1200);
-        }
-    } else {
-        // deleting
-        searchInput.placeholder = currentWord.slice(0, charIndex - 1);
-        charIndex--;
-
-        if (charIndex === 0) {
-            isDeleting = false;
-            wordIndex = (wordIndex + 1) % words.length;
-        }
+    clearTimeout(typingTimer);
+    if (!searchInputs.length || document.hidden) return;
+    if (reduceMotion.matches) {
+        searchInputs.forEach(input => { input.placeholder = "Search"; });
+        return;
     }
 
-    setTimeout(typeEffect, isDeleting ? 60 : 100);
+    const currentWord = words[wordIndex];
+    charIndex += isDeleting ? -1 : 1;
+    searchInputs.forEach(input => { input.placeholder = currentWord.slice(0, charIndex); });
+    let delay = isDeleting ? 60 : 100;
+
+    if (!isDeleting && charIndex === currentWord.length) {
+        isDeleting = true;
+        delay = 1200;
+    } else if (isDeleting && charIndex === 0) {
+        isDeleting = false;
+        wordIndex = (wordIndex + 1) % words.length;
+        delay = 100;
+    }
+
+    typingTimer = setTimeout(typeEffect, delay);
 }
 
+document.addEventListener("visibilitychange", typeEffect);
+reduceMotion.addEventListener("change", typeEffect);
 typeEffect();

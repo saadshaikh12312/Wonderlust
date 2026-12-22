@@ -3,16 +3,19 @@ const { cloudinary } = require("../cloudinaryConfig.js");
 const mbxGeocoding = require('@mapbox/mapbox-sdk/services/geocoding');
 const mapToken = process.env.MAP_TOKEN;
 const geocodingClient = mbxGeocoding({ accessToken: mapToken });
+const CARD_FIELDS = "title image.url price avgRating";
 // stylesService exposes listStyles(), createStyle(), getStyle(), etc.
 
 // home route : show all listing title 
 module.exports.home = async (req, res) => {
-    let { category, q, toprated } = req.query;
-    let lastSearch = category || q || toprated;
+    const category = typeof req.query.category === "string" ? req.query.category.trim() : "";
+    const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 100) : "";
+    const toprated = req.query.toprated;
+    const lastSearch = category || q || toprated;
 
     // filter according to uer4 click on filter icons    if (req.query.category) {
     if (category) {
-        let listing = await Listing.find({ category: category });
+        let listing = await Listing.find({ category: category }).select(CARD_FIELDS).lean();
         if (listing.length) {
             req.flash("lastSearch", `${category}`);
             return res.render("listing/home.ejs", { listing, lastSearch });
@@ -24,14 +27,14 @@ module.exports.home = async (req, res) => {
 
     // search by title , location, country
     if (q) {
-        const regex = new RegExp(q.trim(), "i");
+        const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
         const listing = await Listing.find({
             $or: [
                 { title: regex },
                 { location: regex },
                 { country: regex }
             ]
-        });
+        }).select(CARD_FIELDS).lean();
         if (listing.length) {
             req.flash("lastSearch", `${q}`);
             return res.render("listing/home.ejs", { listing, lastSearch });
@@ -42,12 +45,12 @@ module.exports.home = async (req, res) => {
 
     // top rated listings
     if (toprated) {
-        const listing = await Listing.find().sort({ avgRating: -1, reviewCount: -1 });
+        const listing = await Listing.find().sort({ avgRating: -1, reviewCount: -1 }).select(CARD_FIELDS).lean();
         return res.render("listing/home.ejs", { listing, lastSearch: "Top Rated" });
     };
 
     // display all listings 
-    let listing = await Listing.find();
+    let listing = await Listing.find().select(CARD_FIELDS).lean();
     res.render("listing/home.ejs", { listing, lastSearch });
 };
 
@@ -80,8 +83,9 @@ module.exports.newListing = async (req, res) => {
 // read / show route : show details of a particular listing
 module.exports.showListing = async (req, res) => {
     let singleListing = await Listing.findById(req.params.id)
-        .populate({ path: "reviews", populate: { path: "author" } })
-        .populate("owner");
+        .populate({ path: "reviews", populate: { path: "author", select: "username name" } })
+        .populate({ path: "owner", select: "username" })
+        .lean();
     if (!singleListing) {
         req.flash("error", "Oops! The listing you’re looking for is no longer available.");
         return res.redirect("/listings");
@@ -90,15 +94,13 @@ module.exports.showListing = async (req, res) => {
     // sortout user review and others review
     let userReview = [];
     let otherReview = [];
-    if (req.user) {
-        let allReviews = singleListing.reviews;
-        allReviews.forEach((obj) => {
-            if (obj.author._id.equals(req.user._id)) {
-                userReview.push(obj);
-            } else {
-                otherReview.push(obj)
-            }
-        })
+    for (const review of singleListing.reviews) {
+        if (!review.author) continue;
+        if (req.user && review.author._id.equals(req.user._id)) {
+            userReview.push(review);
+        } else {
+            otherReview.push(review);
+        }
     }
     res.render("listing/show.ejs", { listing: singleListing, userReview, otherReview, mapToken: process.env.MAP_TOKEN });
 };

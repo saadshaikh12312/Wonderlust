@@ -62,5 +62,8 @@ listingSchema.post("findOneAndDelete", async (listing) => {
     }
 })
 
+listingSchema.index({ category: 1 });
+listingSchema.index({ avgRating: -1, reviewCount: -1 });
+
 const Listing = mongoose.model("listing", listingSchema);
 module.exports = Listing;
