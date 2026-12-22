@@ -88,10 +88,10 @@
   <!-- ------------------------------ cards / listing ------------------------------ -->
   <div class="row row-cols-1 row-cols-sm-1 row-cols-md-2 row-cols-lg-4 row-cols-xxl-5">
     <!-- // card for each listing : thumbnail listing card -->
-    <% for (let list of listing){ %>
+    <% for (const [index, list] of listing.entries()){ %>
     <a href="/listings/<%= list._id %>" class="text-deco">
       <div class="card listing-card ">
-        <img src="<%= list.image.url %>" class="card-img-top" alt="<%= list.image.alt %>" loading="lazy">
+        <img src="<%= imageDelivery(list.image?.url ?? '', 768) %>" class="card-img-top" alt="<%= list.title %>" loading="<%= index < 4 ? 'eager' : 'lazy' %>" fetchpriority="<%= index === 0 ? 'high' : 'auto' %>" decoding="async">
         <div class="card-img-overlay"></div>
         <div class="card-body">
           <p class="card-text">

@@ -16,12 +16,14 @@ const flash = require("connect-flash");
 const passport = require("passport");
 const LocalStrategy = require("passport-local");
 const User = require("./models/user.js");
+const imageDelivery = require("./utils/imageDelivery.js");
 
 const dbUrl = process.env.ATLAS_DB_URL;
-const port = 3000;
+const port = process.env.PORT || 3000;
+const databaseConnection = mongoose.connect(dbUrl, { serverSelectionTimeoutMS: 10000, maxPoolSize: 10 });
 
 const store = new MongoStore({
-    mongoUrl: dbUrl,
+    clientPromise: databaseConnection.then(() => mongoose.connection.getClient()),
     touchAfter: 24 * 3600,
     ttl: 604800,
 })
@@ -41,8 +43,10 @@ const sessionOptions = {
 app.engine("ejs", ejsMate);
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
+app.locals.imageDelivery = imageDelivery;
 
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "public"), { maxAge: process.env.RENDER_GIT_COMMIT ? "10m" : 0 }));
+app.get("/healthz", (req, res) => res.sendStatus(mongoose.connection.readyState === 1 ? 200 : 503));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(methodOverride("_method"));
@@ -56,11 +60,11 @@ passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
 
 app.use((req, res, next) => {
-    res.locals.success = req.flash("success");
-    res.locals.error = req.flash("error");
+    res.locals.success = req.session.flash?.success ? req.flash("success") : [];
+    res.locals.error = req.session.flash?.error ? req.flash("error") : [];
     res.locals.currUser = req.user;
     res.locals.redirectUrl = req.session.redirectUrl;
-    res.locals.lastSearch = req.flash("lastSearch");
+    res.locals.lastSearch = req.session.flash?.lastSearch ? req.flash("lastSearch") : [];
     next();
 });
 
@@ -79,28 +83,9 @@ app.use("/", usersRouter);
 // other routes
 app.use("/", otherRouter);
 
-app.use("/", (req, res) => {
+app.get("/", (req, res) => {
     res.redirect("/listings");
 });
-
-
-// --------------------- server initialization -------------------------
-
-app.listen(port, () => {
-    console.log("server listing on port 3000");
-    connectToMongoDb()
-        .then(() => {
-            console.log("connected to server.");
-        })
-        .catch(err => {
-            console.log(err);
-        });
-});
-
-// funtion for mongoDB connection 
-async function connectToMongoDb() {
-    await mongoose.connect(dbUrl)
-};
 
 
 // ---------------- Error handling middlewares ------------------
@@ -124,3 +109,10 @@ app.use((err, req, res, next) => {
     console.log(err);
     res.status(statusCode).render("error.ejs", { message });
 });
+
+Promise.all([databaseConnection, store.collectionP])
+    .then(() => app.listen(port, () => console.log(`Server ready on port ${port}`)))
+    .catch(err => {
+        console.error("Database startup failed:", err.name, err.code || "");
+        process.exit(1);
+    });

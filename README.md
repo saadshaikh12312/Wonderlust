@@ -63,6 +63,9 @@ This project demonstrates **real-world full-stack development practices**, inclu
 - Lighthouse SEO score: **90+**
 - Optimized images (Cloudinary auto-format & quality)
 - Lazy loading for images
+- On-demand Mapbox loading when the map approaches the viewport
+- Shared MongoDB connection for data and sessions, indexed catalog filters and sorting
+- `/healthz` readiness endpoint for Render
 - Semantic HTML structure
 
 ---
