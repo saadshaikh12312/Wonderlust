@@ -5,6 +5,8 @@ Wonderlust is a full-stack web application inspired by Airbnb, where users can e
 
 This project demonstrates **real-world full-stack development practices**, including authentication, authorization, cloud services, validation, security, SEO, and performance optimization.
 
+**Developer:** [Saad Shaikh — Full-Stack Developer Portfolio](https://saadshaikh-portfolio.netlify.app/)
+
 ---
 
 ## 🚀 Features
